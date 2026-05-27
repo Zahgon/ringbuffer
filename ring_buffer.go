@@ -10,7 +10,6 @@ import (
 	"io"
 	"sync"
 	"time"
-	"unsafe"
 )
 
 var (
@@ -62,53 +61,33 @@ type RingBuffer struct {
 }
 
 // New returns a new RingBuffer whose buffer has the given size.
-func New(size int) *RingBuffer {
-	return &RingBuffer{
-		buf:  make([]byte, size),
-		size: size,
-	}
-}
+func New(size int) *RingBuffer { _ = "STUB: not implemented"; return nil }
 
 // NewBuffer returns a new RingBuffer whose buffer is provided.
-func NewBuffer(b []byte) *RingBuffer {
-	return &RingBuffer{
-		buf:  b,
-		size: len(b),
-	}
-}
+func NewBuffer(b []byte) *RingBuffer { _ = "STUB: not implemented"; return nil }
 
 // SetBlocking sets the blocking mode of the ring buffer.
 // If block is true, Read and Write will block when there is no data to read or no space to write.
 // If block is false, Read and Write will return ErrIsEmpty or ErrIsFull immediately.
 // By default, the ring buffer is not blocking.
 // This setting should be called before any Read or Write operation or after a Reset.
-func (r *RingBuffer) SetBlocking(block bool) *RingBuffer {
-	r.block = block
-	if block {
-		r.readCond = sync.NewCond(&r.mu)
-		r.writeCond = sync.NewCond(&r.mu)
-	}
-	return r
-}
+func (r *RingBuffer) SetBlocking(block bool) *RingBuffer { _ = "STUB: not implemented"; return nil }
 
 // SetOverwrite sets the overwrite mode of the ring buffer.
 // If overwrite is true, Write operations will overwrite the oldest data when the buffer is full,
 // similar to a traditional circular buffer. The read pointer will advance to skip overwritten data.
 // If overwrite is false (default), Write will return ErrIsFull or block (if blocking mode is enabled).
 func (r *RingBuffer) SetOverwrite(overwrite bool) *RingBuffer {
-	r.overwrite = overwrite
-	return r
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // WithCancel sets a context to cancel the ring buffer.
 // When the context is canceled, the ring buffer will be closed with the context error.
 // A goroutine will be started and run until the provided context is canceled.
 func (r *RingBuffer) WithCancel(ctx context.Context) *RingBuffer {
-	go func() {
-		<-ctx.Done()
-		r.CloseWithError(ctx.Err())
-	}()
-	return r
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // WithTimeout will set a blocking read/write timeout.
@@ -116,11 +95,8 @@ func (r *RingBuffer) WithCancel(ctx context.Context) *RingBuffer {
 // the ringbuffer will be closed and context.DeadlineExceeded will be returned.
 // A timeout of 0 or less will disable timeouts (default).
 func (r *RingBuffer) WithTimeout(d time.Duration) *RingBuffer {
-	r.mu.Lock()
-	r.rTimeout = d
-	r.wTimeout = d
-	r.mu.Unlock()
-	return r
+	_ = "STUB: not implemented"
+	return nil
 }
 
 // WithReadTimeout will set a blocking read timeout.
@@ -129,12 +105,11 @@ func (r *RingBuffer) WithTimeout(d time.Duration) *RingBuffer {
 // the ringbuffer will be closed and context.DeadlineExceeded will be returned.
 // A timeout of 0 or less will disable timeouts (default).
 func (r *RingBuffer) WithReadTimeout(d time.Duration) *RingBuffer {
-	r.mu.Lock()
+	_ = "STUB: not implemented"
+
 	// Read operations wait for writes to complete,
 	// therefore we set the wTimeout.
-	r.wTimeout = d
-	r.mu.Unlock()
-	return r
+	return nil
 }
 
 // WithWriteTimeout will set a blocking write timeout.
@@ -143,53 +118,18 @@ func (r *RingBuffer) WithReadTimeout(d time.Duration) *RingBuffer {
 // the ringbuffer will be closed and context.DeadlineExceeded will be returned.
 // A timeout of 0 or less will disable timeouts (default).
 func (r *RingBuffer) WithWriteTimeout(d time.Duration) *RingBuffer {
-	r.mu.Lock()
+	_ = "STUB: not implemented"
+
 	// Write operations wait for reads to complete,
 	// therefore we set the rTimeout.
-	r.rTimeout = d
-	r.mu.Unlock()
-	return r
-}
-
-func (r *RingBuffer) setErr(err error, locked bool) error {
-	if !locked {
-		r.mu.Lock()
-		defer r.mu.Unlock()
-	}
-	if r.err != nil && r.err != io.EOF {
-		return r.err
-	}
-
-	switch err {
-	// Internal errors are transient
-	case nil, ErrIsEmpty, ErrIsFull, ErrAcquireLock, ErrTooMuchDataToWrite, ErrIsNotEmpty:
-		return err
-	default:
-		r.err = err
-		if r.block {
-			r.readCond.Broadcast()
-			r.writeCond.Broadcast()
-		}
-	}
-	return err
-}
-
-func (r *RingBuffer) readErr(locked bool) error {
-	if !locked {
-		r.mu.Lock()
-		defer r.mu.Unlock()
-	}
-	if r.err != nil {
-		if r.err == io.EOF {
-			if r.w == r.r && !r.isFull {
-				return io.EOF
-			}
-			return nil
-		}
-		return r.err
-	}
 	return nil
 }
+
+func (r *RingBuffer) setErr(err error, locked bool) error { _ = "STUB: not implemented"; return nil }
+
+// Internal errors are transient
+
+func (r *RingBuffer) readErr(locked bool) error { _ = "STUB: not implemented"; return nil }
 
 // Read reads up to len(p) bytes into p. It returns the number of bytes read (0 <= n <= len(p)) and any error encountered.
 // Even if Read returns n < len(p), it may use all of p as scratch space during the call.
@@ -198,183 +138,44 @@ func (r *RingBuffer) readErr(locked bool) error {
 // It may return the (non-nil) error from the same call or return the error (and n == 0) from a subsequent call.
 // Callers should always process the n > 0 bytes returned before considering the error err.
 // Doing so correctly handles I/O errors that happen after reading some bytes and also both of the allowed EOF behaviors.
-func (r *RingBuffer) Read(p []byte) (n int, err error) {
-	if len(p) == 0 {
-		return 0, r.readErr(false)
-	}
+func (r *RingBuffer) Read(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if err := r.readErr(true); err != nil {
-		return 0, err
-	}
+// Record the generation before waiting. If Reset() increments the generation,
+// we will detect it after waking up and continue waiting (as if nothing happened).
 
-	r.wg.Add(1)
-	defer r.wg.Done()
-	n, err = r.read(p)
-	for err == ErrIsEmpty && r.block {
-		// Record the generation before waiting. If Reset() increments the generation,
-		// we will detect it after waking up and continue waiting (as if nothing happened).
-		myGen := r.generation
-		if !r.waitWrite() {
-			return 0, context.DeadlineExceeded
-		}
-		// If generation changed, Reset() happened while we were waiting.
-		// Go back to waiting - the buffer was reset and we should continue as normal.
-		if myGen != r.generation {
-			continue
-		}
-		if err = r.readErr(true); err != nil {
-			break
-		}
-		n, err = r.read(p)
-	}
-	if r.block && n > 0 {
-		r.readCond.Broadcast()
-	}
-	return n, err
-}
+// If generation changed, Reset() happened while we were waiting.
+// Go back to waiting - the buffer was reset and we should continue as normal.
 
 // TryRead read up to len(p) bytes into p like Read, but it is never blocking.
 // If it does not succeed to acquire the lock, it returns ErrAcquireLock.
-func (r *RingBuffer) TryRead(p []byte) (n int, err error) {
-	ok := r.mu.TryLock()
-	if !ok {
-		return 0, ErrAcquireLock
-	}
-	defer r.mu.Unlock()
-	if err := r.readErr(true); err != nil {
-		return 0, err
-	}
-	if len(p) == 0 {
-		return 0, r.readErr(true)
-	}
-
-	n, err = r.read(p)
-	if r.block && n > 0 {
-		r.readCond.Broadcast()
-	}
-	return n, err
-}
+func (r *RingBuffer) TryRead(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
 
 // copyFromBuffer copies data from the ring buffer to dst without modifying the read pointer.
 // Returns the number of bytes copied. Does not check for errors.
-func (r *RingBuffer) copyFromBuffer(dst []byte) int {
-	if r.w == r.r && !r.isFull {
-		return 0
-	}
+func (r *RingBuffer) copyFromBuffer(dst []byte) int { _ = "STUB: not implemented"; return 0 }
 
-	var n int
-	if r.w > r.r {
-		n = r.w - r.r
-		if n > len(dst) {
-			n = len(dst)
-		}
-		copy(dst, r.buf[r.r:r.r+n])
-		return n
-	}
-
-	n = r.size - r.r + r.w
-	if n > len(dst) {
-		n = len(dst)
-	}
-
-	if r.r+n <= r.size {
-		copy(dst, r.buf[r.r:r.r+n])
-	} else {
-		c1 := r.size - r.r
-		copy(dst, r.buf[r.r:r.size])
-		c2 := n - c1
-		copy(dst[c1:], r.buf[0:c2])
-	}
-	return n
-}
-
-func (r *RingBuffer) read(p []byte) (n int, err error) {
-	if r.w == r.r && !r.isFull {
-		return 0, ErrIsEmpty
-	}
-
-	n = r.copyFromBuffer(p)
-	if n == 0 {
-		return 0, ErrIsEmpty
-	}
-
-	r.r = (r.r + n) % r.size
-	r.isFull = false
-
-	return n, r.readErr(true)
-}
+func (r *RingBuffer) read(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
 
 // Returns true if a read may have happened.
 // Returns false if waited longer than rTimeout.
 // Must be called when locked and returns locked.
-func (r *RingBuffer) waitRead() (ok bool) {
-	if r.rTimeout <= 0 {
-		r.readCond.Wait()
-		return true
-	}
-	start := time.Now()
-	defer time.AfterFunc(r.rTimeout, r.readCond.Broadcast).Stop()
+func (r *RingBuffer) waitRead() (ok bool) { _ = "STUB: not implemented"; return false }
 
-	r.readCond.Wait()
-	if time.Since(start) >= r.rTimeout {
-		r.setErr(context.DeadlineExceeded, true) //nolint errcheck
-		return false
-	}
-	return true
-}
+//nolint errcheck
 
 // ReadByte reads and returns the next byte from the input or ErrIsEmpty.
-func (r *RingBuffer) ReadByte() (b byte, err error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if err = r.readErr(true); err != nil {
-		return 0, err
-	}
-	for r.w == r.r && !r.isFull {
-		if r.block {
-			// Record the generation before waiting. If Reset() increments the generation,
-			// we will detect it after waking up and continue waiting.
-			myGen := r.generation
-			if !r.waitWrite() {
-				return 0, context.DeadlineExceeded
-			}
-			// If generation changed, Reset() happened while we were waiting.
-			// Go back to waiting - the buffer was reset.
-			if myGen != r.generation {
-				continue
-			}
-			err = r.readErr(true)
-			if err != nil {
-				return 0, err
-			}
-			continue
-		}
-		return 0, ErrIsEmpty
-	}
-	b = r.buf[r.r]
-	r.r++
-	if r.r == r.size {
-		r.r = 0
-	}
+func (r *RingBuffer) ReadByte() (b byte, err error) { _ = "STUB: not implemented"; return 0, nil }
 
-	r.isFull = false
-	return b, r.readErr(true)
-}
+// Record the generation before waiting. If Reset() increments the generation,
+// we will detect it after waking up and continue waiting.
+
+// If generation changed, Reset() happened while we were waiting.
+// Go back to waiting - the buffer was reset.
 
 // checkWriteErr checks if the buffer has an error that should prevent writes.
 // Returns the appropriate error to return (nil if write can proceed).
 // Must be called with mutex held.
-func (r *RingBuffer) checkWriteErr() error {
-	if r.err == nil {
-		return nil
-	}
-	if r.err == io.EOF {
-		return ErrWriteOnClosed
-	}
-	return r.err
-}
+func (r *RingBuffer) checkWriteErr() error { _ = "STUB: not implemented"; return nil }
 
 // Write writes len(p) bytes from p to the underlying buf.
 // It returns the number of bytes written from p (0 <= n <= len(p))
@@ -382,69 +183,21 @@ func (r *RingBuffer) checkWriteErr() error {
 // If blocking n < len(p) will be returned only if an error occurred.
 // Write returns a non-nil error if it returns n < len(p).
 // Write will not modify the slice data, even temporarily.
-func (r *RingBuffer) Write(p []byte) (n int, err error) {
-	if len(p) == 0 {
-		return 0, r.setErr(nil, false)
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if err := r.checkWriteErr(); err != nil {
-		return 0, err
-	}
-	wrote := 0
-	for len(p) > 0 {
-		n, err = r.write(p)
-		wrote += n
-		if !r.block || err == nil {
-			break
-		}
-		err = r.setErr(err, true)
-		if r.block && (err == ErrIsFull || err == ErrTooMuchDataToWrite) {
-			// Record the generation before waiting. If Reset() increments the generation,
-			// we will detect it after waking up and continue waiting.
-			myGen := r.generation
-			r.writeCond.Broadcast()
-			r.waitRead()
-			// If generation changed, Reset() happened while we were waiting.
-			// Go back to waiting - the buffer was reset.
-			if myGen != r.generation {
-				p = p[n:]
-				err = nil
-				continue
-			}
-			p = p[n:]
-			err = nil
-			continue
-		}
-		break
-	}
-	if r.block && wrote > 0 {
-		r.writeCond.Broadcast()
-	}
+func (r *RingBuffer) Write(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
 
-	return wrote, r.setErr(err, true)
-}
+// Record the generation before waiting. If Reset() increments the generation,
+// we will detect it after waking up and continue waiting.
+
+// If generation changed, Reset() happened while we were waiting.
+// Go back to waiting - the buffer was reset.
 
 // waitWrite will wait for a write event.
 // Returns true if a write may have happened.
 // Returns false if waited longer than wTimeout.
 // Must be called when locked and returns locked.
-func (r *RingBuffer) waitWrite() (ok bool) {
-	if r.wTimeout <= 0 {
-		r.writeCond.Wait()
-		return true
-	}
+func (r *RingBuffer) waitWrite() (ok bool) { _ = "STUB: not implemented"; return false }
 
-	start := time.Now()
-	defer time.AfterFunc(r.wTimeout, r.writeCond.Broadcast).Stop()
-
-	r.writeCond.Wait()
-	if time.Since(start) >= r.wTimeout {
-		r.setErr(context.DeadlineExceeded, true) //nolint errcheck
-		return false
-	}
-	return true
-}
+//nolint errcheck
 
 // ReadFrom will fulfill the write side of the ringbuffer.
 // This will do writes directly into the buffer,
@@ -459,64 +212,23 @@ func (r *RingBuffer) waitWrite() (ok bool) {
 // and the error will cause the Read side to fail as well.
 // ReadFrom only available in blocking mode.
 func (r *RingBuffer) ReadFrom(rd io.Reader) (n int64, err error) {
-	if !r.block {
-		return 0, errors.New("RingBuffer: ReadFrom only available in blocking mode")
-	}
-	zeroReads := 0
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for {
-		if err = r.readErr(true); err != nil {
-			return n, err
-		}
-		if r.isFull {
-			// Wait for a read
-			if !r.waitRead() {
-				return 0, context.DeadlineExceeded
-			}
-			continue
-		}
-
-		// Calculate available space to read into
-		var toRead []byte
-		if r.w >= r.r {
-			// After reader, read until end of buffer
-			toRead = r.buf[r.w:]
-		} else {
-			// Before reader, read until reader.
-			if r.w >= r.size || r.r > r.size {
-				// Pointers are corrupted, return error to prevent panic
-				return n, errors.New("RingBuffer: internal state corrupted")
-			}
-			toRead = r.buf[r.w:r.r]
-		}
-
-		nr, rerr := rd.Read(toRead)
-		if rerr != nil && rerr != io.EOF {
-			err = r.setErr(rerr, true)
-			break
-		}
-		if nr == 0 && rerr == nil {
-			zeroReads++
-			if zeroReads >= 100 {
-				err = r.setErr(io.ErrNoProgress, true)
-			}
-			continue
-		}
-		zeroReads = 0
-
-		// Update write pointer with proper wrap-around using modulo
-		r.w = (r.w + nr) % r.size
-		r.isFull = r.r == r.w && nr > 0
-		n += int64(nr)
-		r.writeCond.Broadcast()
-		if rerr == io.EOF {
-			// We do not close.
-			break
-		}
-	}
-	return n, err
+	_ = "STUB: not implemented"
+	return 0, nil
 }
+
+// Wait for a read
+
+// Calculate available space to read into
+
+// After reader, read until end of buffer
+
+// Before reader, read until reader.
+
+// Pointers are corrupted, return error to prevent panic
+
+// Update write pointer with proper wrap-around using modulo
+
+// We do not close.
 
 // WriteTo writes data to w until there's no more data to write or
 // when an error occurs. The return value n is the number of bytes
@@ -524,67 +236,21 @@ func (r *RingBuffer) ReadFrom(rd io.Reader) (n int64, err error) {
 //
 // If a non-nil error is returned the write side will also see the error.
 func (r *RingBuffer) WriteTo(w io.Writer) (n int64, err error) {
-	if !r.block {
-		return 0, errors.New("RingBuffer: WriteTo only available in blocking mode")
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	// Don't write more than half, to unblock reads earlier.
-	maxWrite := len(r.buf) / 2
-	// But write at least 8K if possible
-	if maxWrite < 8<<10 {
-		maxWrite = len(r.buf)
-	}
-	for {
-		if err = r.readErr(true); err != nil {
-			break
-		}
-		if r.r == r.w && !r.isFull {
-			// Wait for a write to make space
-			if !r.waitWrite() {
-				return 0, context.DeadlineExceeded
-			}
-			continue
-		}
-
-		var toWrite []byte
-		if r.r >= r.w {
-			// After writer, we can write until end of buffer
-			toWrite = r.buf[r.r:]
-		} else {
-			// Before reader, we can read until writer.
-			toWrite = r.buf[r.r:r.w]
-		}
-		if len(toWrite) > maxWrite {
-			toWrite = toWrite[:maxWrite]
-		}
-		// Unlock while reading
-		r.mu.Unlock()
-		nr, werr := w.Write(toWrite)
-		r.mu.Lock()
-		if werr != nil {
-			n += int64(nr)
-			err = r.setErr(werr, true)
-			break
-		}
-		if nr != len(toWrite) {
-			err = r.setErr(io.ErrShortWrite, true)
-			break
-		}
-		r.r += nr
-		if r.r == r.size {
-			r.r = 0
-		}
-		r.isFull = false
-		n += int64(nr)
-		r.readCond.Broadcast()
-	}
-	if err == io.EOF {
-		err = nil
-	}
-	return n, err
+	_ = "STUB: not implemented"
+	return 0, nil
 }
+
+// Don't write more than half, to unblock reads earlier.
+
+// But write at least 8K if possible
+
+// Wait for a write to make space
+
+// After writer, we can write until end of buffer
+
+// Before reader, we can read until writer.
+
+// Unlock while reading
 
 // Copy will pipe all data from the reader to the writer through the ringbuffer.
 // The ringbuffer will switch to blocking mode.
@@ -596,379 +262,120 @@ func (r *RingBuffer) WriteTo(w io.Writer) (n int64, err error) {
 //
 // Calling Read or Write functions concurrently with running this will lead to unpredictable results.
 func (r *RingBuffer) Copy(dst io.Writer, src io.Reader) (written int64, err error) {
-	r.SetBlocking(true)
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		_, _ = r.ReadFrom(src) //nolint errcheck
-		r.CloseWriter()
-	}()
-	defer wg.Wait()
-	return r.WriteTo(dst)
+	_ = "STUB: not implemented"
+	return 0, nil
 }
+
+//nolint errcheck
 
 // TryWrite writes len(p) bytes from p to the underlying buf like Write, but it is not blocking.
 // If it does not succeed to acquire the lock, it returns ErrAcquireLock.
 func (r *RingBuffer) TryWrite(p []byte) (n int, err error) {
-	if len(p) == 0 {
-		return 0, r.setErr(nil, false)
-	}
-	ok := r.mu.TryLock()
-	if !ok {
-		return 0, ErrAcquireLock
-	}
-	defer r.mu.Unlock()
-	if err := r.checkWriteErr(); err != nil {
-		return 0, err
-	}
-
-	n, err = r.write(p)
-	if r.block && n > 0 {
-		r.writeCond.Broadcast()
-	}
-	return n, r.setErr(err, true)
+	_ = "STUB: not implemented"
+	return 0, nil
 }
 
 func (r *RingBuffer) write(p []byte) (n int, err error) {
+	_ = "STUB: not implemented"
 	// In overwrite mode, we always allow writing by discarding old data
-	if r.overwrite && len(p) > 0 {
-		var avail int
-		if r.w == r.r && r.isFull {
-			// Buffer is full, no space available
-			avail = 0
-		} else if r.w >= r.r {
-			avail = r.size - r.w + r.r
-		} else {
-			avail = r.r - r.w
-		}
-
-		// If we need more space than available, discard old data
-		if len(p) > avail {
-			// Advance read pointer to make room
-			needed := len(p) - avail
-			r.r = (r.r + needed) % r.size
-			// If buffer was full, it's no longer full after advancing read pointer
-			r.isFull = false
-		}
-	}
-
-	if r.isFull {
-		return 0, ErrIsFull
-	}
-
-	var avail int
-	if r.w >= r.r {
-		avail = r.size - r.w + r.r
-	} else {
-		avail = r.r - r.w
-	}
-
-	if len(p) > avail {
-		err = ErrTooMuchDataToWrite
-		p = p[:avail]
-	}
-	n = len(p)
-
-	if r.w >= r.r {
-		c1 := r.size - r.w
-		if c1 >= n {
-			copy(r.buf[r.w:], p)
-			r.w += n
-		} else {
-			copy(r.buf[r.w:], p[:c1])
-			c2 := n - c1
-			copy(r.buf[0:], p[c1:])
-			r.w = c2
-		}
-	} else {
-		copy(r.buf[r.w:], p)
-		r.w += n
-	}
-
-	if r.w == r.size {
-		r.w = 0
-	}
-	if r.w == r.r {
-		r.isFull = true
-	}
-
-	return n, err
+	return 0, nil
 }
+
+// Buffer is full, no space available
+
+// If we need more space than available, discard old data
+
+// Advance read pointer to make room
+
+// If buffer was full, it's no longer full after advancing read pointer
 
 // WriteByte writes one byte into buffer, and returns ErrIsFull if the buffer is full.
-func (r *RingBuffer) WriteByte(c byte) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if err := r.checkWriteErr(); err != nil {
-		return err
-	}
-	err := r.writeByte(c)
-	for err == ErrIsFull && r.block {
-		// Record the generation before waiting. If Reset() increments the generation,
-		// we will detect it after waking up and continue waiting.
-		myGen := r.generation
-		if !r.waitRead() {
-			return context.DeadlineExceeded
-		}
-		// If generation changed, Reset() happened while we were waiting.
-		// Go back to waiting - the buffer was reset.
-		if myGen != r.generation {
-			err = r.writeByte(c)
-			continue
-		}
-		err = r.setErr(r.writeByte(c), true)
-	}
-	if r.block && err == nil {
-		r.writeCond.Broadcast()
-	}
-	return err
-}
+func (r *RingBuffer) WriteByte(c byte) error { _ = "STUB: not implemented"; return nil }
+
+// Record the generation before waiting. If Reset() increments the generation,
+// we will detect it after waking up and continue waiting.
+
+// If generation changed, Reset() happened while we were waiting.
+// Go back to waiting - the buffer was reset.
 
 // TryWriteByte writes one byte into buffer without blocking.
 // If it does not succeed to acquire the lock, it returns ErrAcquireLock.
-func (r *RingBuffer) TryWriteByte(c byte) error {
-	ok := r.mu.TryLock()
-	if !ok {
-		return ErrAcquireLock
-	}
-	defer r.mu.Unlock()
-	if err := r.checkWriteErr(); err != nil {
-		return err
-	}
+func (r *RingBuffer) TryWriteByte(c byte) error { _ = "STUB: not implemented"; return nil }
 
-	err := r.writeByte(c)
-	if err == nil && r.block {
-		r.writeCond.Broadcast()
-	}
-	return err
-}
+func (r *RingBuffer) writeByte(c byte) error { _ = "STUB: not implemented"; return nil }
 
-func (r *RingBuffer) writeByte(c byte) error {
-	if r.err != nil {
-		return r.err
-	}
-	if r.w == r.r && r.isFull {
-		// In overwrite mode, discard the oldest byte and write the new one
-		if r.overwrite {
-			r.r++
-			if r.r == r.size {
-				r.r = 0
-			}
-		} else {
-			return ErrIsFull
-		}
-	}
-	r.buf[r.w] = c
-	r.w++
-
-	if r.w == r.size {
-		r.w = 0
-	}
-	if r.w == r.r {
-		r.isFull = true
-	}
-
-	return nil
-}
+// In overwrite mode, discard the oldest byte and write the new one
 
 // Length returns the number of bytes that can be read without blocking.
-func (r *RingBuffer) Length() int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	if r.w == r.r {
-		if r.isFull {
-			return r.size
-		}
-		return 0
-	}
-
-	if r.w > r.r {
-		return r.w - r.r
-	}
-
-	return r.size - r.r + r.w
-}
+func (r *RingBuffer) Length() int { _ = "STUB: not implemented"; return 0 }
 
 // Capacity returns the size of the underlying buffer.
 func (r *RingBuffer) Capacity() int {
-	return r.size
+	_ = "STUB: not implemented"
+
+	// Free returns the number of bytes that can be written without blocking.
+	return 0
 }
 
-// Free returns the number of bytes that can be written without blocking.
-func (r *RingBuffer) Free() int {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	if r.w == r.r {
-		if r.isFull {
-			return 0
-		}
-		return r.size
-	}
-
-	if r.w < r.r {
-		return r.r - r.w
-	}
-
-	return r.size - r.w + r.r
-}
+func (r *RingBuffer) Free() int { _ = "STUB: not implemented"; return 0 }
 
 // WriteString writes the contents of the string s to buffer, which accepts a slice of bytes.
 func (r *RingBuffer) WriteString(s string) (n int, err error) {
-	x := (*[2]uintptr)(unsafe.Pointer(&s))
-	h := [3]uintptr{x[0], x[1], x[1]}
-	buf := *(*[]byte)(unsafe.Pointer(&h))
-	return r.Write(buf)
+	_ = "STUB: not implemented"
+	return 0, nil
 }
 
 // Bytes returns all available read bytes.
 // It does not move the read pointer and only copy the available data.
 // If the dst is big enough, it will be used as destination,
 // otherwise a new buffer will be allocated.
-func (r *RingBuffer) Bytes(dst []byte) []byte {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	getDst := func(n int) []byte {
-		if cap(dst) < n {
-			return make([]byte, n)
-		}
-		return dst[:n]
-	}
-
-	if r.w == r.r {
-		if r.isFull {
-			buf := getDst(r.size)
-			copy(buf, r.buf[r.r:])
-			copy(buf[r.size-r.r:], r.buf[:r.w])
-			return buf
-		}
-		return nil
-	}
-
-	if r.w > r.r {
-		buf := getDst(r.w - r.r)
-		copy(buf, r.buf[r.r:r.w])
-		return buf
-	}
-
-	n := r.size - r.r + r.w
-	buf := getDst(n)
-
-	if r.r+n < r.size {
-		copy(buf, r.buf[r.r:r.r+n])
-	} else {
-		c1 := r.size - r.r
-		copy(buf, r.buf[r.r:r.size])
-		c2 := n - c1
-		copy(buf[c1:], r.buf[0:c2])
-	}
-
-	return buf
-}
+func (r *RingBuffer) Bytes(dst []byte) []byte { _ = "STUB: not implemented"; return nil }
 
 // IsFull returns true when the ringbuffer is full.
-func (r *RingBuffer) IsFull() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	return r.isFull
-}
+func (r *RingBuffer) IsFull() bool { _ = "STUB: not implemented"; return false }
 
 // IsEmpty returns true when the ringbuffer is empty.
-func (r *RingBuffer) IsEmpty() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	return !r.isFull && r.w == r.r
-}
+func (r *RingBuffer) IsEmpty() bool { _ = "STUB: not implemented"; return false }
 
 // CloseWithError closes the writer; reads will return
 // no bytes and the error err, or EOF if err is nil.
 //
 // CloseWithError never overwrites the previous error if it exists
 // and always returns nil.
-func (r *RingBuffer) CloseWithError(err error) {
-	if err == nil {
-		err = io.EOF
-	}
-	r.setErr(err, false) //nolint errcheck
-}
+func (r *RingBuffer) CloseWithError(err error) { _ = "STUB: not implemented"; return }
+
+//nolint errcheck
 
 // CloseWriter closes the writer.
 // Reads will return any remaining bytes and io.EOF.
-func (r *RingBuffer) CloseWriter() {
-	r.setErr(io.EOF, false) //nolint errcheck
-}
+func (r *RingBuffer) CloseWriter() { _ = "STUB: not implemented"; return }
+
+//nolint errcheck
 
 // Flush waits for the buffer to be empty and fully read.
 // If not blocking ErrIsNotEmpty will be returned if the buffer still contains data.
-func (r *RingBuffer) Flush() error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for r.w != r.r || r.isFull {
-		err := r.readErr(true)
-		if err != nil {
-			if err == io.EOF {
-				err = nil
-			}
-			return err
-		}
-		if !r.block {
-			return ErrIsNotEmpty
-		}
-		if !r.waitRead() {
-			return context.DeadlineExceeded
-		}
-	}
-
-	err := r.readErr(true)
-	if err == io.EOF {
-		return nil
-	}
-	return err
-}
+func (r *RingBuffer) Flush() error { _ = "STUB: not implemented"; return nil }
 
 // Reset the read pointer and writer pointer to zero.
-func (r *RingBuffer) Reset() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
+func (r *RingBuffer) Reset() { _ = "STUB: not implemented"; return }
 
-	if r.block {
-		// In blocking mode, increment generation to invalidate current waiters.
-		// They will wake up, see the generation changed, and go back to waiting.
-		// This makes Reset() transparent to waiters - they continue waiting as if nothing happened.
-		//
-		// Note: We don't wait for wg.Wait() in blocking mode since waiters may
-		// block indefinitely. The generation mechanism ensures they handle the reset correctly.
-		r.generation++
-		r.readCond.Broadcast()
-		r.writeCond.Broadcast()
-		r.r = 0
-		r.w = 0
-		r.err = nil
-		r.isFull = false
-		return
-	}
+// In blocking mode, increment generation to invalidate current waiters.
+// They will wake up, see the generation changed, and go back to waiting.
+// This makes Reset() transparent to waiters - they continue waiting as if nothing happened.
+//
+// Note: We don't wait for wg.Wait() in blocking mode since waiters may
+// block indefinitely. The generation mechanism ensures they handle the reset correctly.
 
-	// In non-blocking mode, set error to return immediately to any readers/writers.
-	r.setErr(ErrReset, true) //nolint errcheck
+// In non-blocking mode, set error to return immediately to any readers/writers.
+//nolint errcheck
 
-	// Unlock the mutex so readers/writers can finish.
-	r.mu.Unlock()
-	r.wg.Wait()
-	r.mu.Lock()
-	r.r = 0
-	r.w = 0
-	r.err = nil
-	r.isFull = false
-}
+// Unlock the mutex so readers/writers can finish.
 
 // WriteCloser returns a WriteCloser that writes to the ring buffer.
 // When the returned WriteCloser is closed, it will wait for all data to be read before returning.
 func (r *RingBuffer) WriteCloser() io.WriteCloser {
-	return &writeCloser{RingBuffer: r}
+	_ = "STUB: not implemented"
+	return *new(io.WriteCloser)
 }
 
 type writeCloser struct {
@@ -976,15 +383,13 @@ type writeCloser struct {
 }
 
 // Close provides a close method for the WriteCloser.
-func (wc *writeCloser) Close() error {
-	wc.CloseWriter()
-	return wc.Flush()
-}
+func (wc *writeCloser) Close() error { _ = "STUB: not implemented"; return nil }
 
 // ReadCloser returns a io.ReadCloser that reads to the ring buffer.
 // When the returned ReadCloser is closed, ErrReaderClosed will be returned on any writes done afterwards.
 func (r *RingBuffer) ReadCloser() io.ReadCloser {
-	return &readCloser{RingBuffer: r}
+	_ = "STUB: not implemented"
+	return *new(io.ReadCloser)
 }
 
 type readCloser struct {
@@ -992,34 +397,9 @@ type readCloser struct {
 }
 
 // Close provides a close method for the ReadCloser.
-func (rc *readCloser) Close() error {
-	rc.CloseWithError(ErrReaderClosed)
-	err := rc.readErr(false)
-	if err == ErrReaderClosed {
-		err = nil
-	}
-	return err
-}
+func (rc *readCloser) Close() error { _ = "STUB: not implemented"; return nil }
 
 // Peek reads up to len(p) bytes into p without moving the read pointer.
-func (r *RingBuffer) Peek(p []byte) (n int, err error) {
-	if len(p) == 0 {
-		return 0, r.readErr(false)
-	}
+func (r *RingBuffer) Peek(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if err := r.readErr(true); err != nil {
-		return 0, err
-	}
-
-	return r.peek(p)
-}
-
-func (r *RingBuffer) peek(p []byte) (n int, err error) {
-	n = r.copyFromBuffer(p)
-	if n == 0 {
-		return 0, ErrIsEmpty
-	}
-	return n, r.readErr(true)
-}
+func (r *RingBuffer) peek(p []byte) (n int, err error) { _ = "STUB: not implemented"; return 0, nil }
